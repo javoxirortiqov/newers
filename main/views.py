@@ -54,6 +54,12 @@ def article_detail_view(request, pk):
     # Maqolaga tegishli context ob'ektlari (qo'shimcha rasmlar va matnlar)
     article_contexts = Contex.objects.filter(article_id=article)
 
+    # Yon panel va tavsiyalar uchun ma'lumotlar
+    popular_categories = Category.objects.all()[:6]
+    popular_news = Article.objects.filter(published=True).order_by('-views')[:4]
+    related_articles = Article.objects.filter(published=True, categories__in=article.categories.all()).exclude(pk=article.pk).distinct()[:2]
+    all_tags = Tag.objects.all()
+
     # Izoh qoldirish bo'limi (POST)
     if request.method == 'POST':
         full_name = request.POST.get('full_name')
@@ -67,11 +73,20 @@ def article_detail_view(request, pk):
                 message=message,
                 published=True
             )
-            # Modellaringiz tuzilmasiga ko'ra comment Article'ga biriktirilmoqda
             article.comments = comment
             article.save()
             messages.success(request, "Izohingiz qabul qilindi!")
             return redirect('article_detail', pk=article.pk)
+
+    context = {
+        'article': article,
+        'article_contexts': article_contexts,
+        'popular_categories': popular_categories,
+        'popular_news': popular_news,
+        'related_articles': related_articles,
+        'all_tags': all_tags,
+    }
+    return render(request, 'detail-page.html', context)
 
     context = {
         'article': article,
